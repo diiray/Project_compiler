@@ -2,132 +2,65 @@
 vars: .word 18, 25, 3, 92, 0, 0, 0, 0
 code: .space 512
 code_ptr: .word code
+
 TRd: .word 8, 9, 10, 11, 12, 13, 14, 15
 d_ptr: .word TRd
-sign: .word '+'
+
+newline: .asciiz "\n"
 
 .text
 .globl main
 main:
+	la $t0, TRd
+	sw $t0, d_ptr
+	la $t0, code
+	sw $t0, code_ptr
 	
-#test enc_r
-	li $a0, 31	#rs
-	li $a1, 0	#rt
-	li $a2, 0	#rd
-	li $a3, 0x08	#funct
-	jal enc_r
-	
-	move $s0, $v0
-	
-	move $a0, $s0
-	li $v0, 35
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-	
-	move $a0, $s0
-	li $v0, 34
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-#////////////////////////////////////
-#test enc_i
-	li $a0, 8	#op
-	li $a1, 8	#rs
-	li $a2, 8	#rt
-	li $a3,	-3	#immediate
-	jal enc_i
-	
-	move $s0, $v0
-	
-	move $a0, $s0
-	li $v0, 35
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-	
-	move $a0, $s0
-	li $v0, 34
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-#//////////////////////////////////
-#test emit
-	li $a0, 0x01040004
-	jal emit
-
-
-#test gen_const
-	li $a0, 3	#toan hang hang so
-	jal gen_const
-	
-	move $s0, $v0
-	
-	move $a0, $s0
-	li $v0, 35
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-	
-	move $a0, $s0
-	li $v0, 34
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-#test gen_var
-	li $a0, 4
+	#test chuoi e = a + (b - 3)
+	li $a0, 0
 	jal gen_var
 	
-	move $s0, $v0
+	li $a0, 1
+	jal gen_var
 	
-	move $a0, $s0
-	li $v0, 35
-	syscall
+	li $a0, 3
+	jal gen_const
 	
-	li $a0, 10
-	li $v0, 11
-	syscall
-	
-	move $a0, $s0
-	li $v0, 34
-	syscall
-	
-	li $a0, 10
-	li $v0, 11
-	syscall
-#test gen_op
-	lw $a0,	sign
+	li $a0, '-'
 	jal gen_op
 	
-	move $s0, $v0
+	li $a0, '+'
+	jal gen_op
 	
-	move $a0, $s0
-	li $v0, 35
-	syscall
+	li $a0, 4
+	jal gen_end
 	
-	li $a0, 10
-	li $v0, 11
-	syscall
-	
-	move $a0, $s0
+	la $s0, code
+	lw $s1, code_ptr
+print_loop:
+	beq $s0, $s1, run_code
+	lw $a0, 0($s0)
 	li $v0, 34
+	syscall
+	
+	la $a0, newline
+	li $v0, 4
+	syscall
+	
+	addi $s0, $s0, 4
+	j print_loop
+run_code:
+	la $a0, vars
+	la $t9, code
+	jalr $t9
+	
+	move $a0, $v0
+	li $v0, 1
 	syscall
 	
 	li $v0, 10
 	syscall
-	
+
 enc_r:
 	li $t0, 0	#ma may
 	
