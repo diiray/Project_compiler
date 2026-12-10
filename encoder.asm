@@ -2,6 +2,9 @@
 vars: .word 18, 25, 3, 92, 0, 0, 0, 0
 code: .space 512
 code_ptr: .word code
+TRd: .word 8, 9, 10, 11, 12, 13, 14, 15
+d_ptr: .word TRd
+sign: .word '+'
 
 .text
 .globl main
@@ -52,10 +55,75 @@ main:
 	move $a0, $s0
 	li $v0, 34
 	syscall
+	
+	li $a0, 10
+	li $v0, 11
+	syscall
 #//////////////////////////////////
 #test emit
 	li $a0, 0x01040004
 	jal emit
+
+
+#test gen_const
+	li $a0, 3	#toan hang hang so
+	jal gen_const
+	
+	move $s0, $v0
+	
+	move $a0, $s0
+	li $v0, 35
+	syscall
+	
+	li $a0, 10
+	li $v0, 11
+	syscall
+	
+	move $a0, $s0
+	li $v0, 34
+	syscall
+	
+	li $a0, 10
+	li $v0, 11
+	syscall
+#test gen_var
+	li $a0, 4
+	jal gen_var
+	
+	move $s0, $v0
+	
+	move $a0, $s0
+	li $v0, 35
+	syscall
+	
+	li $a0, 10
+	li $v0, 11
+	syscall
+	
+	move $a0, $s0
+	li $v0, 34
+	syscall
+	
+	li $a0, 10
+	li $v0, 11
+	syscall
+#test gen_op
+	lw $a0,	sign
+	jal gen_op
+	
+	move $s0, $v0
+	
+	move $a0, $s0
+	li $v0, 35
+	syscall
+	
+	li $a0, 10
+	li $v0, 11
+	syscall
+	
+	move $a0, $s0
+	li $v0, 34
+	syscall
 	
 	li $v0, 10
 	syscall
@@ -109,5 +177,137 @@ emit:
 	sw $t0, code_ptr	#luu dia chi ke tiep vao code_ptr
 	jr $ra
 
+gen_const:
+	addi $sp, $sp, -8
+	sw $ra, 0($sp)
+	sw $s0, 4($sp)
+
+	move $s0, $a0
+	
+	lw $t0, d_ptr		#load dia chi mang thanh ghi tam
+	lw $t1, 0($t0)		#lay so hieu cua thanh ghi ra tr(d)
+	addi $t0, $t0, 4 	#tang d
+	sw $t0, d_ptr
+	
+	li $a0, 8		#op addi
+	li $a1, 0		#rs = 0
+	move $a2, $t1		#rt = tr(d)
+	move $a3, $s0		#immediate
+	jal enc_i
+	
+	move $a0, $v0		#AI nhắc và hỗ trợ
+	jal emit
+	
+	lw $ra, 0($sp)
+	lw $s0, 4($sp)
+	addi $sp, $sp, 8
+	jr $ra
+
+gen_var:
+	addi $sp, $sp, -4
+	sw $ra, 0($sp)
+
+	lw $t0, d_ptr
+	lw $t1, 0($t0)
+	addi $t0, $t0, 4
+	sw $t0, d_ptr
+
+	sll $t2, $a0, 2		#offset
+	
+	li $a0, 35		#op lw
+	li $a1, 4		#thanh ghi chua dia chi vars (mac dinh $a0)
+	move $a2, $t1		#thanh ghi dich
+	move $a3, $t2		#immediate chua offset
+	jal enc_i
+	
+	move $a0, $v0		#AI nhắc và hỗ trợ
+	jal emit
+	
+	lw $ra, 0($sp)
+	addi $sp, $sp, 4
+	jr $ra
+	
+gen_op:
+	addi $sp, $sp, -4
+	sw $ra, 0($sp)
+	
+	lw $t0, d_ptr
+	lw $t1, -4($t0)		#rt
+	lw $t2, -8($t0)		#rs
+	addi $t0, $t0, -4
+	sw $t0, d_ptr
+	
+	li $t0, 43
+	beq $a0, $t0, add_function
+	
+	li $t0, 45
+	beq $a0, $t0, sub_function
+	
+	li $t0, 60
+	beq $a0, $t0, slt_function
+	
+	j gen_op_end
+	
+add_function:
+	li $t0, 0x20
+	j gen_code
+sub_function:
+	li $t0, 0x22
+	j gen_code
+slt_function:
+	li $t0, 0x2A
+gen_code:
+	move $a0, $t2
+	move $a1, $t1
+	move $a2, $t2
+	move $a3, $t0
+	jal enc_r
+	
+	move $a0, $v0
+	jal emit
+	
+gen_op_end:	
+	lw $ra, 0($sp)
+	addi $sp, $sp, 4
+	jr $ra
+
+gen_end:
+	addi $sp, $sp, -4
+	sw $ra, 0($sp)
+	
+	sll $t0, $a0, 2		#offset bien thu k
+	
+	li $a0, 43		#lenh 1
+	li $a1, 4
+	li $a2, 8
+	move $a3, $t0
+	jal enc_i
+	
+	move $a0, $v0
+	jal emit
+	
+	li $a0, 8		#lenh 2
+	li $a1, 0
+	li $a2, 2
+	li $a3, 0x20
+	jal enc_r
+	
+	move $a0, $v0
+	jal emit
+	
+	li $a0, 31		#lenh 3
+	li $a1, 0
+	li $a2, 0
+	li $a3, 0x08
+	jal enc_r
+	
+	move $a0, $v0
+	jal emit
+	
+	lw $ra, 0($sp)
+	addi $sp, $sp, 4
+	jr $ra
+	
+	
 	
 	
