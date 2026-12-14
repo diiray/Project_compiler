@@ -61,6 +61,9 @@ run_code:
 	li $v0, 10
 	syscall
 
+#Dau vao: $a0 = rs, $a1 = rt, $a2 = rd, $a3 = funct
+#Dau ra: $v0 = ma may
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $ra
 enc_r:
 	li $t0, 0	#ma may
 	
@@ -82,6 +85,9 @@ enc_r:
 	move $v0, $t0
 	jr $ra
 
+#Dau vao: $a0 = op, $a1 = rs, $a2 = rt, $a3 = immediate
+#Dau ra: $v0 = ma may
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $ra
 enc_i:
 	li $t0, 0
 	
@@ -103,6 +109,9 @@ enc_i:
 	move $v0, $t0
 	jr $ra
 
+#Dau vao: $a0 = ma may
+#Dau ra: khong co
+#Thanh ghi su dung: $a0, $t0, $ra
 emit:
 	lw $t0, code_ptr	#lay dia chi code ra
 	sw $a0, 0($t0)		#luu ma may vo dia chi
@@ -110,6 +119,10 @@ emit:
 	sw $t0, code_ptr	#luu dia chi ke tiep vao code_ptr
 	jr $ra
 
+
+#Dau vao: $a0 = gia tri hang so
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $s0, $v0, $sp $ra
 gen_const:
 	addi $sp, $sp, -8
 	sw $ra, 0($sp)
@@ -128,7 +141,7 @@ gen_const:
 	move $a3, $s0		#immediate
 	jal enc_i
 	
-	move $a0, $v0		#AI nhắc và hỗ trợ
+	move $a0, $v0		#AI nhac
 	jal emit
 	
 	lw $ra, 0($sp)
@@ -136,6 +149,9 @@ gen_const:
 	addi $sp, $sp, 8
 	jr $ra
 
+#Dau vao: $a0 = chi so k cua bien trong mang vars
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $t2, $v0, $sp $ra
 gen_var:
 	addi $sp, $sp, -4
 	sw $ra, 0($sp)
@@ -153,22 +169,19 @@ gen_var:
 	move $a3, $t2		#immediate chua offset
 	jal enc_i
 	
-	move $a0, $v0		#AI nhắc và hỗ trợ
+	move $a0, $v0		#AI nhac
 	jal emit
 	
 	lw $ra, 0($sp)
 	addi $sp, $sp, 4
 	jr $ra
-	
+
+#Dau vao: $a0 = ma ascii
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $t2, $v0, $sp $ra
 gen_op:
 	addi $sp, $sp, -4
 	sw $ra, 0($sp)
-	
-	lw $t0, d_ptr
-	lw $t1, -4($t0)		#rt
-	lw $t2, -8($t0)		#rs
-	addi $t0, $t0, -4
-	sw $t0, d_ptr
 	
 	li $t0, 43
 	beq $a0, $t0, add_function
@@ -190,10 +203,17 @@ sub_function:
 slt_function:
 	li $t0, 0x2A
 gen_code:
+	move $a3, $t0
+
+	lw $t0, d_ptr
+	lw $t1, -4($t0)		#rt
+	lw $t2, -8($t0)		#rs
+	addi $t0, $t0, -4
+	sw $t0, d_ptr
+
 	move $a0, $t2
 	move $a1, $t1
 	move $a2, $t2
-	move $a3, $t0
 	jal enc_r
 	
 	move $a0, $v0
@@ -204,6 +224,9 @@ gen_op_end:
 	addi $sp, $sp, 4
 	jr $ra
 
+#Dau vao: $a0 = chi so k cua bien ve trai trong mang vars
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $v0, $sp $ra
 gen_end:
 	addi $sp, $sp, -4
 	sw $ra, 0($sp)
