@@ -61,6 +61,7 @@ ins3: .asciiz "add"
 ins4: .asciiz "sub"
 ins5: .asciiz "jr"
 INSTRUCT: .word ins0, ins1, ins2, ins3, ins4, ins5
+opt_o1: .word 1 # 0 = O1 tat (mac dinh), 1 = O1 bat
 .text
 .globl main
 
@@ -97,7 +98,9 @@ main_exit:
 # =====================================================
 # TV1 - ENCODING / CODE GENERATION
 # =====================================================
-
+#Dau vao: $a0 = rs, $a1 = rt, $a2 = rd, $a3 = funct
+#Dau ra: $v0 = ma may
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $ra
 enc_r:
     li $t0, 0                    # ma may
 
@@ -119,6 +122,9 @@ enc_r:
     move $v0, $t0
     jr $ra
 
+#Dau vao: $a0 = op, $a1 = rs, $a2 = rt, $a3 = immediate
+#Dau ra: $v0 = ma may
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $ra
 enc_i:
     li $t0, 0
 
@@ -140,6 +146,9 @@ enc_i:
     move $v0, $t0
     jr $ra
 
+#Dau vao: $a0 = ma may
+#Dau ra: khong co
+#Thanh ghi su dung: $a0, $t0, $ra
 emit:
     lw $t0, code_ptr             # lay dia chi code ra
     sw $a0, 0($t0)               # luu ma may vao dia chi
@@ -147,6 +156,9 @@ emit:
     sw $t0, code_ptr
     jr $ra
 
+#Dau vao: $a0 = gia tri hang so
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $s0, $v0, $sp $ra
 gen_const:
     addi $sp, $sp, -8
     sw $ra, 0($sp)
@@ -173,6 +185,9 @@ gen_const:
     addi $sp, $sp, 8
     jr $ra
 
+#Dau vao: $a0 = chi so k cua bien trong mang vars
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $t2, $v0, $sp $ra
 gen_var:
     addi $sp, $sp, -4
     sw $ra, 0($sp)
@@ -197,16 +212,64 @@ gen_var:
     addi $sp, $sp, 4
     jr $ra
 
+#Dau vao: $a0 = ma ascii
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $t2, $t3, $t4, $t5, $t6, $v0, $sp $ra
 gen_op:
-    addi $sp, $sp, -4
-    sw $ra, 0($sp)
+	addi $sp, $sp, -4
+	sw $ra, 0($sp)
+	
+	lw $t0, d_ptr
+	lw $t1, -4($t0)		#rt
+	lw $t2, -8($t0)		#rs
+	addi $t0, $t0, -4
+	sw $t0, d_ptr
+	
+	lw $t3, opt_o1		#neu O1 dang tat thi sinh lenh thuong
+	beq $t3, $zero, gen_op_normal
+	
+	li $t3, 43
+	beq $a0, $t3, o1_decode
+	li $t3, 45
+	bne $a0, $t3, gen_op_normal
+	
+o1_decode:
+	lw $t3, code_ptr
+	lw $t4, -4($t3)
+	
+	srl $t5, $t4, 26	#op = bit [31..26]
+	li $t6, 8
+	bne $t5, $t6, gen_op_normal
+	
+	srl $t5, $t4, 21
+	andi $t5, $t5, 0x1F
+	bne $t5, $zero, gen_op_normal
+	
+	srl $t5, $t4, 16	#ktra rt == tr(d-1)
+	andi $t5, $t5, 0x1F
+	bne $t5, $t1, gen_op_normal
+	
+	andi $t6, $t4, 0xFFFF
+    	
+    	li $t5, 45		# Neu la phep tru '-' thi doi dau thanh -n
+    	bne $a0, $t5, o1_emit
+    	subu $t6, $zero, $t6
+    	
+o1_emit:
+	addi $t3, $t3, -4
+	sw $t3, code_ptr
+	
+	li $a0, 8
+	move $a1, $t2
+	move $a2, $t2
+	move $a3, $t6
+	jal enc_i
+	
+	move $a0, $v0
+	jal emit
+	j gen_op_end
 
-    lw $t0, d_ptr
-    lw $t1, -4($t0)              # rt
-    lw $t2, -8($t0)              # rs
-    addi $t0, $t0, -4
-    sw $t0, d_ptr
-
+gen_op_normal:
     li $t0, 43
     beq $a0, $t0, add_function
 
@@ -216,7 +279,7 @@ gen_op:
     li $t0, 60
     beq $a0, $t0, slt_function
     j gen_op_end
-
+	
 add_function:
     li $t0, 0x20
     j gen_code
@@ -241,6 +304,9 @@ gen_op_end:
     addi $sp, $sp, 4
     jr $ra
 
+#Dau vao: $a0 = chi so k cua bien ve trai trong mang vars
+#Dau ra: Khong co
+#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $sp $ra
 gen_end:
     addi $sp, $sp, -4
     sw $ra, 0($sp)
