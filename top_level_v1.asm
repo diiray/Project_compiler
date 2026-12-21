@@ -17,10 +17,6 @@ eq_str: .asciiz " = "
 err_p1: .asciiz "Loi E"
 err_p2: .asciiz " tai cot "
 
-space: .asciiz " "
-comma: .asciiz ","
-moNgoac: .asciiz "("
-dongNgoac: .asciiz ")"
 r0: .asciiz "$zero"
 r1: .asciiz "$at"
 r2: .asciiz "$v0"
@@ -60,7 +56,9 @@ ins2: .asciiz "addi"
 ins3: .asciiz "add"
 ins4: .asciiz "sub"
 ins5: .asciiz "jr"
-INSTRUCT: .word ins0, ins1, ins2, ins3, ins4, ins5
+ins6: .asciiz "slt"
+INSTRUCT: .word ins0, ins1, ins2, ins3, ins4, ins5, ins6
+
 opt_o1: .word 1 # 0 = O1 tat (mac dinh), 1 = O1 bat
 .text
 .globl main
@@ -98,9 +96,7 @@ main_exit:
 # =====================================================
 # TV1 - ENCODING / CODE GENERATION
 # =====================================================
-#Dau vao: $a0 = rs, $a1 = rt, $a2 = rd, $a3 = funct
-#Dau ra: $v0 = ma may
-#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $ra
+
 enc_r:
     li $t0, 0                    # ma may
 
@@ -122,9 +118,6 @@ enc_r:
     move $v0, $t0
     jr $ra
 
-#Dau vao: $a0 = op, $a1 = rs, $a2 = rt, $a3 = immediate
-#Dau ra: $v0 = ma may
-#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $v0, $ra
 enc_i:
     li $t0, 0
 
@@ -146,9 +139,6 @@ enc_i:
     move $v0, $t0
     jr $ra
 
-#Dau vao: $a0 = ma may
-#Dau ra: khong co
-#Thanh ghi su dung: $a0, $t0, $ra
 emit:
     lw $t0, code_ptr             # lay dia chi code ra
     sw $a0, 0($t0)               # luu ma may vao dia chi
@@ -156,9 +146,6 @@ emit:
     sw $t0, code_ptr
     jr $ra
 
-#Dau vao: $a0 = gia tri hang so
-#Dau ra: Khong co
-#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $s0, $v0, $sp $ra
 gen_const:
     addi $sp, $sp, -8
     sw $ra, 0($sp)
@@ -185,9 +172,6 @@ gen_const:
     addi $sp, $sp, 8
     jr $ra
 
-#Dau vao: $a0 = chi so k cua bien trong mang vars
-#Dau ra: Khong co
-#Thanh ghi su dung: $a0, $a1, $a2, $a3, $t0, $t1, $t2, $v0, $sp $ra
 gen_var:
     addi $sp, $sp, -4
     sw $ra, 0($sp)
@@ -618,11 +602,11 @@ exec_print_code:
     li $v0, 34                  # syscall 34: in hex (MARS)
     syscall
     
-    la $a0, space
-    li $v0, 4
+    li $a0, 32			#dau cach
+    li $v0, 11
     syscall
-    la $a0, space
-    li $v0, 4
+    li $a0, 32
+    li $v0, 11
     syscall
     
     move $a0, $t0	
@@ -711,9 +695,9 @@ disAssemble:
 	lw $a0, 8($t2)   #addi
 	li $v0, 4
 	syscall 
-	la $a0, space
-	li $v0, 4
-	syscall 
+	li $a0, 32
+   	li $v0, 11
+   	syscall 
 	
 	srl $t1, $t0, 16	#lay rt
 	andi $t1, $t1, 0x1f
@@ -723,13 +707,13 @@ disAssemble:
 	li $v0, 4
 	syscall
 	
-	la $a0, comma
-	li $v0, 4
-	syscall
+	li $a0, 44		#dau phay 
+   	li $v0, 11
+   	syscall
 	
-	la $a0, space
-	li $v0, 4
-	syscall
+	li $a0, 32
+   	li $v0, 11
+   	syscall 
 	
 	srl $t1, $t0, 21	#lay rs
 	andi $t1, $t1, 0x1f
@@ -739,13 +723,13 @@ disAssemble:
 	li $v0, 4
 	syscall
 	
-	la $a0, comma
-	li $v0, 4
-	syscall
+	li $a0, 44
+   	li $v0, 11
+   	syscall
 	
-	la $a0, space
-	li $v0, 4
-	syscall
+	li $a0, 32
+   	li $v0, 11
+   	syscall 
 	
 	sll $t1, $t0, 16 #day 16bit immediate len 16bit cao
 	sra $t1, $t1, 16 #day 16bit cao nguoc lai co mo rong dau 
@@ -767,9 +751,9 @@ disAssemble:
 	syscall 
 	
 	nextI:
-	la $a0, space
-	li $v0, 4
-	syscall 
+	li $a0, 32
+   	li $v0, 11
+   	syscall  
 	
 	srl $t1, $t0, 16	#lay rt
 	andi $t1, $t1, 0x1f
@@ -779,13 +763,13 @@ disAssemble:
 	li $v0, 4
 	syscall
 	
-	la $a0, comma
-	li $v0, 4
-	syscall
+	li $a0, 44
+   	li $v0, 11
+   	syscall
 	
-	la $a0, space
-	li $v0, 4
-	syscall
+	li $a0, 32
+   	li $v0, 11
+   	syscall 
 	
 	sll $t1, $t0, 16 #day 16bit immediate len 16bit cao
 	sra $t1, $t1, 16 #day 16bit cao nguoc lai co mo rong dau 
@@ -793,9 +777,9 @@ disAssemble:
 	li $v0, 1
 	syscall
 	
-	la $a0, moNgoac
-	li $v0, 4
-	syscall
+	li $a0, 40
+   	li $v0, 11
+   	syscall
 	
 	srl $t1, $t0, 21	#lay rs
 	andi $t1, $t1, 0x1f
@@ -805,28 +789,31 @@ disAssemble:
 	li $v0, 4
 	syscall
 	
-	la $a0, dongNgoac
-	li $v0, 4
-	syscall
+	li $a0, 41
+   	li $v0, 11
+   	syscall
 	
 	jr $ra
 	
 	lenhR:
 	andi $t1, $t0, 0x3f
-	li $t4, 0x20
-	beq $t1, $t4, lenhAdd
-	li $t4, 0x22
-	beq $t1, $t4, lenhSub
+	beq $t1, 0x20, lenhAdd
+	beq $t1, 0x22, lenhSub
+	beq $t1, 0x2a, lenhSlt
 	
 	lw $a0, 20($t2)   #jr
 	li $v0, 4
 	syscall 
 	
-	la $a0, space
-	li $v0, 4
-	syscall 
+	li $a0, 32
+   	li $v0, 11
+   	syscall  
 	
-	lw $a0, 124($t3) 	#lay $ra
+	srl $t1, $t0, 21	#lay rs
+	andi $t1, $t1, 0x1f
+	sll $t1, $t1, 2		
+	add $t1, $t1, $t3
+	lw $a0, 0($t1)
 	li $v0, 4
 	syscall
 	
@@ -839,15 +826,21 @@ disAssemble:
 	j nextR	
 	
 	lenhSub: 
-	lw $a0, 16($t2)   #add
+	lw $a0, 16($t2)   #sub
 	li $v0, 4
 	syscall 
 	j nextR	
 	
-	nextR:
-	la $a0, space
+	lenhSlt: 
+	lw $a0, 24($t2)   #slt
 	li $v0, 4
 	syscall 
+	j nextR
+	
+	nextR:
+	li $a0, 32
+   	li $v0, 11
+   	syscall  
 	
 	srl $t1, $t0, 11	#lay rd
 	andi $t1, $t1, 0x1f
@@ -857,13 +850,13 @@ disAssemble:
 	li $v0, 4
 	syscall
 	
-	la $a0, comma
-	li $v0, 4
-	syscall
+	li $a0, 44
+   	li $v0, 11
+   	syscall
 	
-	la $a0, space
-	li $v0, 4
-	syscall
+	li $a0, 32
+   	li $v0, 11
+   	syscall 
 	
 	srl $t1, $t0, 21	#lay rs
 	andi $t1, $t1, 0x1f
@@ -873,13 +866,13 @@ disAssemble:
 	li $v0, 4
 	syscall
 	
-	la $a0, comma
-	li $v0, 4
-	syscall
+	li $a0, 44
+   	li $v0, 11
+   	syscall 
 	
-	la $a0, space
-	li $v0, 4
-	syscall
+	li $a0, 32
+   	li $v0, 11
+   	syscall 
 	
 	srl $t1, $t0, 16	#lay rt
 	andi $t1, $t1, 0x1f
